@@ -4,8 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:venera_next/components/loading.dart';
+import 'package:venera_next/components/two_pane.dart';
 import 'package:venera_next/features/reader/image_downloads.dart';
 import 'package:venera_next/features/reader/image_precache.dart';
+import 'package:venera_next/foundation/adaptive_layout.dart';
+import 'package:venera_next/foundation/app.dart';
 import 'package:venera_next/foundation/image_work.dart';
 import 'package:venera_next/foundation/reader_diagnostics.dart';
 import 'package:venera_next/features/reader/comic_image.dart';
@@ -611,6 +614,10 @@ class GalleryModeState extends State<ReaderGalleryView>
 
   Widget buildPageImages(List<int> images) {
     Axis axis = (data.vertical) ? Axis.vertical : Axis.horizontal;
+    final fold = context.foldMetrics;
+    // On a book-style fold, keep each half of a spread inside its own panel.
+    final spread =
+        axis == Axis.horizontal && App.isMobile && fold.supportsReaderSpread;
 
     bool reverse = data.reverse;
     if (reverse) {
@@ -620,36 +627,46 @@ class GalleryModeState extends State<ReaderGalleryView>
     List<Widget> imageWidgets;
 
     if (images.length == 2) {
-      imageWidgets = [
-        Expanded(
-          child: ComicImage(
-            width: double.infinity,
-            height: double.infinity,
-            image: _displayImage(data.images[images[0]]),
-            showImageDimensions: data.showImageDimensions,
-            fit: BoxFit.contain,
-            alignment: axis == Axis.vertical
-                ? Alignment.bottomCenter
-                : Alignment.centerRight,
-            onInit: (state) => imageStates[state] = images[0],
-            onDispose: (state) => imageStates.remove(state),
-          ),
-        ),
-        Expanded(
-          child: ComicImage(
-            width: double.infinity,
-            height: double.infinity,
-            image: _displayImage(data.images[images[1]]),
-            showImageDimensions: data.showImageDimensions,
-            fit: BoxFit.contain,
-            alignment: axis == Axis.vertical
-                ? Alignment.topCenter
-                : Alignment.centerLeft,
-            onInit: (state) => imageStates[state] = images[1],
-            onDispose: (state) => imageStates.remove(state),
-          ),
-        ),
-      ];
+      final first = ComicImage(
+        width: double.infinity,
+        height: double.infinity,
+        image: _displayImage(data.images[images[0]]),
+        showImageDimensions: data.showImageDimensions,
+        fit: BoxFit.contain,
+        alignment: axis == Axis.vertical
+            ? Alignment.bottomCenter
+            : spread
+            ? Alignment.center
+            : Alignment.centerRight,
+        onInit: (state) => imageStates[state] = images[0],
+        onDispose: (state) => imageStates.remove(state),
+      );
+      final second = ComicImage(
+        width: double.infinity,
+        height: double.infinity,
+        image: _displayImage(data.images[images[1]]),
+        showImageDimensions: data.showImageDimensions,
+        fit: BoxFit.contain,
+        alignment: axis == Axis.vertical
+            ? Alignment.topCenter
+            : spread
+            ? Alignment.center
+            : Alignment.centerLeft,
+        onInit: (state) => imageStates[state] = images[1],
+        onDispose: (state) => imageStates.remove(state),
+      );
+      imageWidgets = spread
+          ? [
+              Expanded(child: first),
+              FoldGutter(
+                axis: Axis.horizontal,
+                thickness: fold.hingeGap,
+                background: context.colorScheme.surface,
+                showDivider: false,
+              ),
+              Expanded(child: second),
+            ]
+          : [Expanded(child: first), Expanded(child: second)];
     } else {
       imageWidgets = images.map((imageIndex) {
         ImageProvider imageProvider = _displayImage(data.images[imageIndex]);

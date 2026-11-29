@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:venera_next/foundation/adaptive_layout.dart';
 import 'package:venera_next/foundation/app.dart';
 import 'package:venera_next/foundation/app_profile.dart';
 import 'package:venera_next/foundation/appdata.dart';
@@ -55,7 +56,9 @@ class ReaderShellHost extends StatelessWidget {
       chapterNavigation: reader.chapterNavigation.action,
       imageWork: reader.imageWork,
       orientation: reader.readerOrientation,
-      onRotate: App.isAndroid && !AppProfile.current.isTv
+      onRotate:
+          (App.isAndroid || (App.isIOS && context.isExpanded)) &&
+              !AppProfile.current.isTv
           ? reader.cycleReaderOrientation
           : null,
       onSystemUiChanged: reader.updateSystemUi,

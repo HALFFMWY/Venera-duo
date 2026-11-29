@@ -16,6 +16,7 @@ import 'package:venera_next/routing/app_navigation.dart';
 import 'package:venera_next/foundation/appdata.dart';
 import 'package:venera_next/foundation/keyword_filter.dart';
 import 'package:venera_next/foundation/comic_type.dart';
+import 'package:venera_next/foundation/adaptive_detail.dart';
 import 'package:venera_next/foundation/context.dart';
 import 'package:venera_next/features/local_comics/downloading_page.dart';
 import 'package:venera_next/features/local_comics/local.dart';
@@ -197,7 +198,8 @@ class _LocalComicsPageState extends State<LocalComicsPage> {
             text: "View Detail".tl,
             onClick: () {
               if (!currentSelection()) return;
-              context.to(
+              openAdaptiveDetail(
+                context,
                 () => ComicPage(
                   id: selection.single.id,
                   sourceKey: selection.single.sourceKey,
@@ -418,7 +420,8 @@ class _LocalComicsPageState extends State<LocalComicsPage> {
                       if (task?.isAwaitingMissingPages == true) {
                         manager.retryMissingPages(task!);
                       } else {
-                        context.to(
+                        openAdaptiveDetail(
+                          context,
                           () => ComicPage(
                             id: c.id,
                             sourceKey: c.sourceKey,

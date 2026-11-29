@@ -3,17 +3,22 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:venera_next/foundation/adaptive_detail.dart';
+import 'package:venera_next/foundation/adaptive_layout.dart';
 import 'package:venera_next/foundation/app.dart';
+import 'package:venera_next/foundation/app_profile.dart';
 import 'package:venera_next/routing/app_navigation.dart';
 import 'package:venera_next/foundation/app_page_route.dart';
 import 'package:venera_next/foundation/consts.dart';
 import 'package:venera_next/foundation/context.dart';
 import 'package:venera_next/foundation/edge_back_gesture.dart';
+import 'package:venera_next/foundation/translations.dart';
 import 'package:venera_next/foundation/widget_utils.dart';
 
 import 'consts.dart';
 import 'gesture.dart';
 import 'tv_navigation.dart';
+import 'two_pane.dart';
 
 class PaneItemEntry {
   String label;
@@ -99,6 +104,68 @@ class NaviPaneState extends State<NaviPane>
 
   final _naviItemTapListeners = <NaviItemTapListener>[];
 
+  /// Right-hand pane used by the list-detail layout.
+  final _detailNavigatorKey = GlobalKey<NavigatorState>();
+
+  late final _detailObserver = _AdaptiveDetailObserver(_syncDetailActive);
+
+  bool _detailActive = false;
+
+  bool _expanded = false;
+
+  /// Width available to the shell after landscape system-gesture insets.
+  double _contentWidth = 0;
+
+  double get _railWidth =>
+      _contentWidth >= changePoint2 ? _kSideBarWidth : _kFoldedSideBarWidth;
+
+  /// Splits the main area so the gutter is centred on the physical fold.
+  ///
+  /// The navigation rail belongs to the left book panel, so the detail pane
+  /// starts exactly one hinge-half past the window centre instead of at the
+  /// centre of the area that remains after the rail.
+  double get _detailSplit {
+    if (_contentWidth <= 0) return 0.5;
+    final mainWidth = _contentWidth - _railWidth;
+    final available = mainWidth - kFoldHingeGap;
+    if (available <= 0) return 0.5;
+    final first = _contentWidth / 2 - kFoldHingeGap / 2 - _railWidth;
+    return (first / available).clamp(0.0, 1.0);
+  }
+
+  /// A comic detail that was pushed while the window was compact already owns
+  /// the whole window. Keep it that way until it is popped; splitting the
+  /// window at that moment would show a detail page inside the list pane.
+  bool _mainRouteOwnsWholeWindow() {
+    final routes = widget.observer.routes;
+    if (routes.isEmpty) return false;
+    final top = routes.last;
+    return top is AppPageRoute && top.label == 'ComicPage';
+  }
+
+  bool _openDetail(AdaptiveDetailBuilder builder) {
+    if (!mounted || !_expanded) return false;
+    final navigator = _detailNavigatorKey.currentState;
+    if (navigator == null) return false;
+    navigator.push(
+      AppPageRoute(builder: (_) => builder(), preventRebuild: false),
+    );
+    return true;
+  }
+
+  void _syncDetailActive() {
+    final active = _detailNavigatorKey.currentState?.canPop() ?? false;
+    if (!mounted || active == _detailActive) return;
+    setState(() => _detailActive = active);
+  }
+
+  void _popDetail() {
+    final navigator = _detailNavigatorKey.currentState;
+    if (navigator != null && navigator.canPop()) {
+      navigator.maybePop();
+    }
+  }
+
   void addNaviItemTapListener(NaviItemTapListener listener) {
     _naviItemTapListeners.add(listener);
   }
@@ -173,13 +240,15 @@ class NaviPaneState extends State<NaviPane>
   }
 
   double targetFormContext(BuildContext context) {
-    var width = MediaQuery.of(context).size.width;
-    if (TvNavigation.enabledOf(context)) return width >= 960 ? 3 : 2;
+    final metrics = context.foldMetrics;
+    if (TvNavigation.enabledOf(context)) {
+      return metrics.size.width >= 960 ? 3 : 2;
+    }
     double target = 0;
-    if (width > changePoint) {
+    if (metrics.isExpanded) {
       target = 2;
     }
-    if (width > changePoint2) {
+    if (metrics.isWide) {
       target = 3;
     }
     return target;
@@ -205,6 +274,13 @@ class NaviPaneState extends State<NaviPane>
   @override
   Widget build(BuildContext context) {
     onRebuild(context);
+    // Desktop windows keep their existing single-content layout; the
+    // list-detail pane is for mobile book-style foldables.
+    _expanded =
+        context.isExpanded &&
+        App.isMobile &&
+        !AppProfile.current.isTv &&
+        !_mainRouteOwnsWholeWindow();
     final mq = MediaQuery.of(context);
     final sideInsets = (App.isMobile && mq.orientation == Orientation.landscape)
         ? EdgeInsets.only(
@@ -212,15 +288,20 @@ class NaviPaneState extends State<NaviPane>
             right: math.max(mq.viewPadding.right, mq.systemGestureInsets.right),
           )
         : EdgeInsets.zero;
+    _contentWidth = math.max(0, mq.size.width - sideInsets.horizontal);
     return _NaviPopScope(
       action: () {
+        if (_detailNavigatorKey.currentState?.canPop() ?? false) {
+          _popDetail();
+          return;
+        }
         if (appNavigation.mainNavigatorKey!.currentState!.canPop()) {
           appNavigation.mainNavigatorKey!.currentState!.maybePop();
         } else {
           SystemNavigator.pop();
         }
       },
-      popGesture: App.isIOS && context.width >= changePoint,
+      popGesture: App.isIOS && context.isExpanded,
       child: AnimatedBuilder(
         animation: controller,
         builder: (context, child) {
@@ -252,12 +333,16 @@ class NaviPaneState extends State<NaviPane>
   }
 
   Widget buildMainView() {
-    return _NaviHeroScope(
+    final main = _NaviHeroScope(
       key: ValueKey(widget.navigatorKey),
       child: PopScope(
-        canPop: _canPop,
+        canPop: _canPop && !_detailActive,
         onPopInvokedWithResult: (didPop, result) {
           if (didPop) {
+            return;
+          }
+          if (_detailActive) {
+            _popDetail();
             return;
           }
           widget.navigatorKey.currentState?.maybePop(result);
@@ -283,6 +368,45 @@ class NaviPaneState extends State<NaviPane>
             ),
           ),
         ),
+      ),
+    );
+
+    final detail = _buildDetailNavigator();
+    return AdaptiveDetailScope(
+      open: _openDetail,
+      child: _expanded
+          ? TwoPane(
+              primary: main,
+              secondary: detail,
+              axis: Axis.horizontal,
+              hingeGap: kFoldHingeGap,
+              split: _detailSplit,
+              gutter: const FoldGutter(
+                axis: Axis.horizontal,
+                thickness: kFoldHingeGap,
+                showDivider: true,
+              ),
+            )
+          : _detailActive
+          ? Stack(
+              children: [
+                main,
+                Positioned.fill(
+                  child: PaneViewport(child: detail),
+                ),
+              ],
+            )
+          : main,
+    );
+  }
+
+  Widget _buildDetailNavigator() {
+    return Navigator(
+      key: _detailNavigatorKey,
+      observers: [_detailObserver],
+      onGenerateRoute: (settings) => AppPageRoute(
+        preventRebuild: false,
+        builder: (context) => const _AdaptiveDetailPlaceholder(),
       ),
     );
   }
@@ -687,6 +811,64 @@ class NaviObserver extends NavigatorObserver implements Listenable {
     for (final listener in List<VoidCallback>.of(listeners)) {
       if (listeners.contains(listener)) listener();
     }
+  }
+}
+
+class _AdaptiveDetailObserver extends NavigatorObserver {
+  _AdaptiveDetailObserver(this.onChanged);
+
+  final VoidCallback onChanged;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    onChanged();
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    onChanged();
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    onChanged();
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    onChanged();
+  }
+}
+
+/// Empty right-hand pane shown before a comic is selected.
+class _AdaptiveDetailPlaceholder extends StatelessWidget {
+  const _AdaptiveDetailPlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surface,
+      child: SafeArea(
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.auto_stories_outlined,
+                size: 48,
+                color: scheme.onSurfaceVariant,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                "Details".tl,
+                style: TextStyle(fontSize: 16, color: scheme.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

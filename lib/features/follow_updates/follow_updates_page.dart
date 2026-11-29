@@ -20,6 +20,7 @@ import 'package:venera_next/routing/app_navigation.dart';
 import 'package:venera_next/foundation/app.dart';
 import 'package:venera_next/foundation/appdata.dart';
 import 'package:venera_next/foundation/navigation_admission.dart';
+import 'package:venera_next/foundation/adaptive_detail.dart';
 import 'package:venera_next/foundation/context.dart';
 import 'package:venera_next/features/favorites/favorites.dart';
 import 'package:venera_next/features/comic_details/comic_details.dart';
@@ -183,7 +184,8 @@ class _FollowUpdatesWidgetState extends SettingsSaveState<FollowUpdatesWidget> {
                         comic: comic,
                         heroID: heroID,
                         onTap: () {
-                          context.to(
+                          openAdaptiveDetail(
+                            context,
                             () => ComicPage(
                               id: comic.id,
                               sourceKey: comic.type.sourceKey,

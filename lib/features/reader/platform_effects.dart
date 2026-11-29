@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:venera_next/components/window_frame.dart';
 import 'package:venera_next/components/window_selection_task.dart';
+import 'package:venera_next/foundation/adaptive_layout.dart';
 import 'package:venera_next/foundation/log.dart';
 import 'package:venera_next/foundation/app.dart';
 import 'package:venera_next/foundation/harmonyos.dart';
@@ -66,7 +67,11 @@ class ReaderPlatformEffectsBinding {
           orientationEnabled ??
           (App.isHarmonyOS ||
               (defaultTargetPlatform == TargetPlatform.android &&
-                  !AppProfile.current.isTv)),
+                  !AppProfile.current.isTv) ||
+              // iOS usually leaves rotation to the system, but on an unfolded
+              // book-style device the manual reader rotation is useful for
+              // switching between one-page portrait and two-page landscape.
+              (App.isIOS && context.isExpanded)),
       systemBarsVisible: systemBarsVisible,
     );
     if (_registry?.isClosing == true || _frame?.isClosing == true) {

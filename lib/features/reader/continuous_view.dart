@@ -15,6 +15,8 @@ import 'package:venera_next/features/reader/image_position.dart';
 import 'package:venera_next/features/reader/comic_image.dart';
 import 'package:venera_next/features/reader/auto_reading.dart';
 import 'package:venera_next/features/reader/waterfall_flow.dart';
+import 'package:venera_next/foundation/adaptive_layout.dart';
+import 'package:venera_next/foundation/app.dart';
 import 'package:venera_next/foundation/context.dart';
 import 'package:venera_next/foundation/image_provider/reader_image.dart';
 import 'package:venera_next/foundation/translations.dart';
@@ -1094,15 +1096,32 @@ class ContinuousModeState extends State<ReaderContinuousView>
       ),
     );
 
-    return ColoredBox(
-      color: context.colorScheme.surface,
-      child: data.vertical
-          ? Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [_buildChapterDivider(context, imageRef), comicImage],
-            )
-          : comicImage,
-    );
+    Widget content = data.vertical
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [_buildChapterDivider(context, imageRef), comicImage],
+          )
+        : comicImage;
+
+    // Continuous vertical reading on an unfolded book: keep the whole flow in
+    // one panel instead of letting tall images run through the hinge.
+    final fold = context.foldMetrics;
+    if (data.vertical && App.isMobile && fold.isExpanded) {
+      final paneWidth = fold.paneWidth;
+      final margin = paneWidth * data.sideMargin / 100;
+      content = Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: SizedBox(
+          width: paneWidth,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: margin),
+            child: content,
+          ),
+        ),
+      );
+    }
+
+    return ColoredBox(color: context.colorScheme.surface, child: content);
   }
 
   Widget _buildReaderGestures(BuildContext context, Widget widget) {
@@ -1244,10 +1263,15 @@ class ContinuousModeState extends State<ReaderContinuousView>
     );
     var width = this.widget.readerSize().width;
     var height = this.widget.readerSize().height;
-    if (data.limitImageWidth && width / height > 0.7 && data.vertical) {
+    final fold = context.foldMetrics;
+    final foldColumn = data.vertical && App.isMobile && fold.isExpanded;
+    if (data.limitImageWidth &&
+        !foldColumn &&
+        width / height > 0.7 &&
+        data.vertical) {
       width = height * 0.7;
     }
-    if (data.vertical) {
+    if (data.vertical && !foldColumn) {
       final margin = data.sideMargin;
       final percent = margin;
       // Resize the flow itself so images retain their aspect ratio and scroll

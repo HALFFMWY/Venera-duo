@@ -15,6 +15,7 @@ import 'package:venera_next/features/reader/reader.dart';
 import 'package:venera_next/routing/app_navigation.dart';
 import 'package:venera_next/foundation/app_locale.dart';
 import 'package:venera_next/foundation/consts.dart';
+import 'package:venera_next/foundation/adaptive_detail.dart';
 import 'package:venera_next/foundation/context.dart';
 import 'package:venera_next/foundation/translations.dart';
 import 'package:venera_next/foundation/widget_utils.dart';
@@ -47,7 +48,8 @@ class _ImageFavoritesItemState extends State<ImageFavoritesItem>
   late final imageFavorites = widget.imageFavoritesComic.images.toList();
 
   void goComicInfo(ImageFavoritesComic comic) {
-    appNavigation.mainNavigatorKey?.currentContext?.to(
+    openAdaptiveDetail(
+      appNavigation.mainNavigatorKey?.currentContext,
       () => ComicPage(id: comic.id, sourceKey: comic.sourceKey),
     );
   }

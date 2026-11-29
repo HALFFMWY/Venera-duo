@@ -48,6 +48,7 @@ import 'package:venera_next/foundation/log.dart';
 import 'package:venera_next/foundation/navigation_admission.dart';
 import 'package:venera_next/foundation/appdata.dart';
 import 'package:venera_next/foundation/consts.dart';
+import 'package:venera_next/foundation/adaptive_detail.dart';
 import 'package:venera_next/foundation/context.dart';
 import 'package:venera_next/foundation/opencc.dart';
 import 'package:venera_next/foundation/translations.dart';
@@ -1347,7 +1348,8 @@ class _LocalFavoritesPageState extends State<LocalFavoritesPage> {
                       text: "Jump to Detail".tl,
                       onClick: () {
                         final c = selectedComics.keys.first as FavoriteItem;
-                        appNavigation.mainNavigatorKey?.currentContext?.to(
+                        openAdaptiveDetail(
+                          appNavigation.mainNavigatorKey?.currentContext,
                           () => ComicPage(id: c.id, sourceKey: c.sourceKey),
                         );
                       },
@@ -1565,7 +1567,8 @@ class _LocalFavoritesPageState extends State<LocalFavoritesPage> {
                     appdata.settings,
                   ).read(FavoritePreferences.onClickFavorite) ==
                   "viewDetail") {
-                appNavigation.mainNavigatorKey?.currentContext?.to(
+                openAdaptiveDetail(
+                  appNavigation.mainNavigatorKey?.currentContext,
                   () => ComicPage(
                     id: c.id,
                     sourceKey: c.sourceKey,

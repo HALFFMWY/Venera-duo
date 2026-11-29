@@ -15,6 +15,7 @@ import 'package:venera_next/components/message.dart';
 import 'package:venera_next/components/select.dart';
 import 'package:venera_next/features/comic_source/comic_source_api.dart';
 import 'package:venera_next/routing/app_navigation.dart';
+import 'package:venera_next/foundation/adaptive_detail.dart';
 import 'package:venera_next/foundation/app_locale.dart';
 import 'package:venera_next/foundation/appdata.dart';
 import 'package:venera_next/foundation/context.dart';
@@ -149,7 +150,8 @@ void _openComicPage({
 }) {
   final targetContext =
       context ?? appNavigation.mainNavigatorKey?.currentContext;
-  targetContext?.to(
+  openAdaptiveDetail(
+    targetContext,
     () => _buildComicPage(
       id: id,
       sourceKey: sourceKey,

@@ -19,6 +19,7 @@ import 'package:venera_next/foundation/app.dart';
 import 'package:venera_next/foundation/comic_type.dart';
 import 'package:venera_next/routing/app_navigation.dart';
 import 'package:venera_next/routing/local_reading.dart';
+import 'package:venera_next/foundation/adaptive_detail.dart';
 import 'package:venera_next/foundation/context.dart';
 import 'package:venera_next/foundation/translations.dart';
 import 'package:venera_next/foundation/widget_utils.dart';
@@ -125,7 +126,8 @@ class _LocalComicsSummaryState extends State<LocalComicsSummary> {
                             openLocalComic(comic);
                             return;
                           }
-                          context.to(
+                          openAdaptiveDetail(
+                            context,
                             () => ComicPage(
                               id: comic.id,
                               sourceKey: comic.sourceKey,

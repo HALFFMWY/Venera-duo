@@ -24,10 +24,10 @@ import 'package:venera_next/features/comic_details/chapters.dart';
 import 'package:venera_next/features/comic_details/comments_preview.dart';
 import 'package:venera_next/features/comic_details/cover_viewer.dart';
 import 'package:venera_next/features/comic_details/thumbnails.dart';
+import 'package:venera_next/foundation/adaptive_layout.dart';
 import 'package:venera_next/foundation/app_locale.dart';
 import 'package:venera_next/features/comic_source/comic_source.dart';
 import 'package:venera_next/foundation/comic_type.dart';
-import 'package:venera_next/foundation/consts.dart';
 import 'package:venera_next/foundation/context.dart';
 import 'package:venera_next/features/history/history.dart';
 import 'package:venera_next/foundation/image_provider/cached_image.dart';
@@ -977,7 +977,7 @@ class _ComicPageLoadingPlaceHolder extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          if (context.width < changePoint)
+          if (!context.isExpanded)
             Row(
               children: [
                 Expanded(child: buildContainer(null, 36, radius: 18)),

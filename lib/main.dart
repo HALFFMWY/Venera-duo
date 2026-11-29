@@ -34,6 +34,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:venera_next/app_runtime/app_runtime.dart';
 import 'package:venera_next/app_shell/app_shell.dart';
 import 'package:venera_next/app_shell/startup_failure.dart';
+import 'package:venera_next/foundation/adaptive_layout.dart';
 import 'package:venera_next/foundation/log.dart';
 import 'package:venera_next/foundation/file_interaction.dart';
 import 'components/gesture.dart';
@@ -578,12 +579,14 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
                   child: widget,
                 );
               }
-              return TvNavigation(
-                onBack: () => unawaited(_tvBack()),
-                child: _SystemUiProvider(
-                  Material(
-                    color: App.isLinux ? Colors.transparent : null,
-                    child: widget,
+              return AdaptiveLayout(
+                child: TvNavigation(
+                  onBack: () => unawaited(_tvBack()),
+                  child: _SystemUiProvider(
+                    Material(
+                      color: App.isLinux ? Colors.transparent : null,
+                      child: widget,
+                    ),
                   ),
                 ),
               );

@@ -4,6 +4,7 @@ import 'package:venera_next/components/gesture.dart';
 import 'package:venera_next/components/summary_header.dart';
 import 'package:venera_next/features/comic_details/comic_details.dart';
 import 'package:venera_next/features/comic_widgets/comic_widgets.dart';
+import 'package:venera_next/foundation/adaptive_detail.dart';
 import 'package:venera_next/foundation/context.dart';
 import 'package:venera_next/foundation/translations.dart';
 import 'package:venera_next/foundation/widget_utils.dart';
@@ -123,7 +124,8 @@ class _HistorySummaryState extends State<HistorySummary> {
                         heroID: heroID,
                         gaplessPlayback: true,
                         onTap: () {
-                          context.to(
+                          openAdaptiveDetail(
+                            context,
                             () => ComicPage(
                               id: comic.id,
                               sourceKey: comic.sourceKey,

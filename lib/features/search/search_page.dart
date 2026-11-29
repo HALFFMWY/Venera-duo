@@ -16,6 +16,7 @@ import 'package:venera_next/components/select.dart';
 import 'package:venera_next/routing/app_navigation.dart';
 import 'package:venera_next/foundation/app_locale.dart';
 import 'package:venera_next/foundation/appdata.dart';
+import 'package:venera_next/foundation/adaptive_detail.dart';
 import 'package:venera_next/foundation/context.dart';
 import 'package:venera_next/features/comic_source/comic_source.dart';
 import 'package:venera_next/foundation/global_state.dart';
@@ -452,7 +453,10 @@ class _SearchPageState extends State<SearchPage> {
           ),
           trailing: const Icon(Icons.arrow_right),
           onTap: () {
-            context.to(() => ComicPage(sourceKey: key, id: controller.text));
+            openAdaptiveDetail(
+              context,
+              () => ComicPage(sourceKey: key, id: controller.text),
+            );
           },
         );
       }

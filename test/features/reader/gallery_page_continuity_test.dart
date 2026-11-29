@@ -13,6 +13,8 @@ import 'package:venera_next/features/reader/comic_image.dart';
 import 'package:venera_next/features/reader/page_layout.dart';
 import 'package:venera_next/features/reader/reader_controller.dart';
 import 'package:venera_next/features/reader/reader_viewport.dart';
+import 'package:venera_next/components/two_pane.dart';
+import 'package:venera_next/foundation/harmonyos.dart';
 import 'package:venera_next/foundation/image_work.dart';
 import 'package:venera_next/foundation/image_provider/reader_image.dart';
 
@@ -274,6 +276,38 @@ void main() {
       );
     }
   }
+
+  testWidgets('folded two-page spread stays outside the hinge', (tester) async {
+    HarmonyOS.debugIsCurrent = true;
+    addTearDown(() => HarmonyOS.debugIsCurrent = null);
+    final fixture = _Fixture(
+      'ltr',
+      imagesPerPage: 2,
+      pageCount: 2,
+      size: const Size(890, 626),
+    );
+    try {
+      await fixture.mount(tester);
+      expect(find.byType(FoldGutter), findsOneWidget);
+      // The gutter is centred on the physical fold at x = 445.
+      expect(tester.getCenter(find.byType(FoldGutter)).dx, closeTo(445, 1));
+      // Both source images of page one are laid out away from that centre.
+      final pages = find.descendant(
+        of: find.byType(ReaderGalleryView),
+        matching: find.byType(ComicImage),
+      );
+      final rects = pages
+          .evaluate()
+          .map((element) => tester.getRect(find.byWidget(element.widget)))
+          .toList();
+      expect(rects.length, greaterThanOrEqualTo(2));
+      expect(rects.where((rect) => rect.right <= 445).length, 1);
+      expect(rects.where((rect) => rect.left >= 445).length, 1);
+      expect(tester.takeException(), isNull);
+    } finally {
+      await fixture.dispose(tester);
+    }
+  });
 }
 
 class _Fixture {
@@ -282,11 +316,13 @@ class _Fixture {
     this.preloadCount = 0,
     this.imagesPerPage = 1,
     this.pageCount = 2,
+    this.size = const Size(300, 450),
   });
   final String direction;
   final int preloadCount;
   final int imagesPerPage;
   final int pageCount;
+  final Size size;
   int progressUpdates = 0;
   final reports = <(bool, bool)>[];
   final directory = Directory.systemTemp.createTempSync('gallery-continuity-');
@@ -294,7 +330,6 @@ class _Fixture {
   final viewport = ReaderViewportBinding();
   final key = GlobalKey<GalleryModeState>();
   final repaint = GlobalKey();
-  final size = const Size(300, 450);
   late ReaderGalleryData data;
   late final navigation = ReaderController(
     pageCount: () => data.totalPages,
